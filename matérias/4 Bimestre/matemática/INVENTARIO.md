@@ -854,7 +854,7 @@ na parte cortada desta página (provavelmente só o gramado da ilustração) nã
 ## APR p. 33 (PDF 31) — Cap. 11 "Divisão em partes iguais" — ORGANIZANDO O CONHECIMENTO (continuação)
 Estado: ok (traço separando os grupos, números, tracinhos e contas à mão: ignorados)
 ### Conteúdo
-- Ilustração da questão 3: 10 crianças em fila (5 meninos e 5 meninas de roupas coloridas).
+- Ilustração da questão 3: 10 crianças em fila (6 meninos e 4 meninas de roupas coloridas).
 - Ilustração da questão 4: 4 crianças em círculos coloridos (Ana, Luiz, Felipe e Cecília) e, embaixo, uma tabela de 4 quadros vazios, um para cada criança.
 - Rodapé: "MATEMÁTICA" · "TRINTA E TRÊS 33".
 ### Questões
