@@ -1,0 +1,156 @@
+{
+  "nome": "casa-capricho",
+  "pedido": "pedidos/2026-11-04-casa-capricho.md",
+  "personagens": [],
+  "tarefas": [
+    {
+      "id": "estar",
+      "tipo": "arte",
+      "titulo": "Sala de Estar: kit (8) e avulsos (7) redesenhados",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-estar.js",
+        "jogo/js/interiores/casa/moveis-salas-estar.js"
+      ],
+      "worktree": "casa-estar",
+      "pronto": [
+        "prancha kit-estar e moveis-estar com volume, textura, sombra de chão e detalhes fiéis",
+        "sentar no sofá e na poltrona e o pufe no lugar",
+        "TV, luminária, lareira, aquário, vitrola, piano ligados combinam"
+      ],
+      "estimativa": 60
+    },
+    {
+      "id": "jantar",
+      "tipo": "arte",
+      "titulo": "Sala de Jantar: kit (5), avulsos (6) e a caixa de mudança",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-jantar.js",
+        "jogo/js/interiores/casa/moveis-salas-jantar.js",
+        "jogo/js/interiores/casa/objetos.js"
+      ],
+      "worktree": "casa-jantar",
+      "pronto": [
+        "prancha kit-jantar e moveis-jantar caprichadas",
+        "caixa de mudança caprichada",
+        "sentar na cadeira e no banco no lugar"
+      ],
+      "estimativa": 50
+    },
+    {
+      "id": "cozinha",
+      "tipo": "arte",
+      "titulo": "Cozinha: kit (7) e avulsos (6) redesenhados",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-cozinha.js",
+        "jogo/js/interiores/casa/moveis-salas-cozinha.js"
+      ],
+      "worktree": "casa-cozinha",
+      "pronto": [
+        "prancha kit-cozinha e moveis-cozinha caprichadas",
+        "fogão aceso e panela no lugar",
+        "geladeira e armários abertos combinam"
+      ],
+      "estimativa": 60
+    },
+    {
+      "id": "banheiro",
+      "tipo": "arte",
+      "titulo": "Banheiro: kit (8) e avulsos (7) redesenhados",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-banheiro.js",
+        "jogo/js/interiores/casa/moveis-salas-banheiro.js"
+      ],
+      "worktree": "casa-banheiro",
+      "pronto": [
+        "prancha banheiro e moveis-banheiro caprichadas",
+        "banho na banheira e chuveiro no lugar",
+        "patinhos e espuma se mexem como antes"
+      ],
+      "estimativa": 60
+    },
+    {
+      "id": "quarto",
+      "tipo": "arte",
+      "titulo": "Quarto do jogador: kit (8) e avulsos (9) redesenhados",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-quarto.js",
+        "jogo/js/interiores/casa/moveis-salas-quarto.js"
+      ],
+      "worktree": "casa-quarto",
+      "pronto": [
+        "prancha quarto-jogador e moveis-quarto-jogador caprichadas",
+        "deitar nas 3 camas e sentar na cadeira no lugar"
+      ],
+      "estimativa": 70
+    },
+    {
+      "id": "quarto-uni",
+      "tipo": "arte",
+      "titulo": "Quarto do unicórnio: kit (8) e avulsos (7) redesenhados",
+      "quem": "builder",
+      "depende": [],
+      "arquivos": [
+        "jogo/js/interiores/casa/moveis-quarto-uni.js",
+        "jogo/js/interiores/casa/moveis-salas-quarto-uni.js"
+      ],
+      "worktree": "casa-quarto-uni",
+      "pronto": [
+        "prancha quarto-uni e moveis-quarto-uni caprichadas",
+        "unicórnio deitado no almofadão e na caminha nuvem no lugar",
+        "fontinha, bebedouro e brilhos se mexem como antes"
+      ],
+      "estimativa": 60
+    },
+    {
+      "id": "integracao",
+      "tipo": "integracao",
+      "titulo": "Juntar as 6 frentes, npm test e e2e",
+      "quem": "orquestrador",
+      "depende": [
+        "estar",
+        "jantar",
+        "cozinha",
+        "banheiro",
+        "quarto",
+        "quarto-uni"
+      ],
+      "arquivos": [
+        "jogo/js/manifesto.js",
+        "jogo/index.html",
+        "docs/contratos/casa.md"
+      ],
+      "worktree": "integracao",
+      "pronto": [
+        "npm test verde",
+        "e2e muda só kit-casa, movel-casa e decorar"
+      ],
+      "estimativa": 20
+    },
+    {
+      "id": "entrega",
+      "tipo": "entrega",
+      "titulo": "Merge na main, push e a Vercel no ar",
+      "quem": "orquestrador",
+      "depende": [
+        "integracao"
+      ],
+      "arquivos": [],
+      "worktree": "integracao",
+      "pronto": [
+        "main no GitHub",
+        "npm run vercel -- --conferir"
+      ],
+      "estimativa": 10
+    }
+  ]
+}
