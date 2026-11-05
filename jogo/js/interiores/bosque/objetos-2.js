@@ -62,17 +62,18 @@
         ret(ctx, px + f[0] - 1, py + f[1] - 1, 3, 3, '#6fd6ff'); ret(ctx, px + f[0] - 1, py + f[1] - 1, 1, 1, '#ffffff'); ret(ctx, px + f[0], py + f[1], 1, 1, '#b8ecff');
       });
     } });
+  var VAGA = [[3, 5, 0], [10, 3, 2], [12, 11, 4]];   // [x, y, fase] de cada vaga-lume (fora do quadro: nada novo por frame)
   // vaga-lumes: pontinhos de luz amarela flutuando (parados sem Animações)
   I.objeto('bosque-vagalumes', { w: 1, h: 1, solido: false, plano: true,
     desenhar: function (ctx, px, py) {
-      [[3, 5], [10, 3], [12, 11]].forEach(function (v) { elipse(ctx, px + v[0], py + v[1], 3, 2, 'rgba(255,233,120,0.2)'); ret(ctx, px + v[0], py + v[1], 1, 1, '#fff3a0'); });
+      VAGA.forEach(function (v) { elipse(ctx, px + v[0], py + v[1], 3, 2, 'rgba(255,233,120,0.2)'); ret(ctx, px + v[0], py + v[1], 1, 1, '#fff3a0'); });
     },
     anim: function (ctx, px, py, t) {
       t = tempo(t);
-      [[3, 5, 0], [10, 3, 2], [12, 11, 4]].forEach(function (v) {
-        var dx = t ? Math.round(Math.sin(t / 500 + v[2]) * 3) : 0, dy = t ? Math.round(Math.cos(t / 420 + v[2]) * 2) : 0;
+      for (var n = 0; n < VAGA.length; n++) {
+        var v = VAGA[n], dx = t ? Math.round(Math.sin(t / 500 + v[2]) * 3) : 0, dy = t ? Math.round(Math.cos(t / 420 + v[2]) * 2) : 0;
         ret(ctx, px + v[0] + dx, py + v[1] + dy, 2, 2, (t ? Math.floor(t / 250 + v[2]) % 3 : 0) ? '#fff3a0' : '#ffffff');
-      });
+      }
     } });
 
   // a lanterna das fadas: poste de madeira com a luz quentinha pendurada (interativa)

@@ -138,10 +138,9 @@
         ret(ctx, px + 8 + dx + (dx < 0 ? 1 : -1), py + 10 + Math.abs(i - 2) * 2, 1, 2, c);
       }
     } });
+  var PEDRINHA = ['#8a8a9c', '#b4b8c8', '#e4e8f0'];
   I.objeto('bosque-pedrinhas', { w: 1, h: 1, solido: false, plano: true,
     desenhar: function (ctx, px, py) {
-      [[3, 10, 4], [9, 7, 3], [11, 12, 3]].forEach(function (s) {
-        elipse(ctx, px + s[0] + 1, py + s[1], s[2], 2, K); elipse(ctx, px + s[0] + 1, py + s[1], s[2] - 1, 1, '#b4b8c8'); ret(ctx, px + s[0], py + s[1] - 1, 1, 1, '#e4e8f0');
-      });
+      [[2, 8, 6, 5], [9, 3, 5, 5], [8, 10, 6, 5]].forEach(function (s) { B.pedra(ctx, px + s[0], py + s[1], s[2], s[3], PEDRINHA); });
     } });
 })();
