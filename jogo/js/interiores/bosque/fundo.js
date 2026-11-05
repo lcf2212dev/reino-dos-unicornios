@@ -92,6 +92,14 @@
       ret(ctx, px, py + 29, 16, 3, '#244f2a');
     } };
 
+  /* ---------- pedrinha redonda: (x, y) = canto de cima, w × h (h ≥ 3); contorno sem as quinas, luz em cima e sombra embaixo ---------- */
+  B.pedra = function (ctx, x, y, w, h, cores) {
+    ret(ctx, x + 1, y, w - 2, h, K); ret(ctx, x, y + 1, w, h - 2, K);
+    ret(ctx, x + 1, y + 1, w - 2, h - 2, cores[1]);
+    ret(ctx, x + 1, y + 1, w - 3, 1, cores[2]); ret(ctx, x + 1, y + 2, 1, 1, cores[2]);                     // luz: em cima, à esquerda
+    ret(ctx, x + 2, y + h - 2, w - 3, 1, cores[0]); ret(ctx, x + w - 2, y + h - 3, 1, 1, cores[0]);       // sombra: embaixo, à direita
+  };
+
   /* ---------- o céu aberto: mata em volta; a saída é o portal de volta ---------- */
   var PEDRA = ['#8a8a9c', '#b0b0c2', '#d4d4e0'];
   I.FUNDOS.bosque = { cor: VERDES[0],
@@ -100,10 +108,10 @@
     saida: function (ctx, px, py) {
       var cx = px + 8, cy = py + 9, i, a;
       elipse(ctx, cx, cy + 1, 11, 7, 'rgba(58,36,70,0.22)');
-      for (i = 0; i < 12; i++) {
-        a = i / 12 * Math.PI * 2;
+      for (i = 0; i < 9; i++) {
+        a = (i + 0.5) / 9 * Math.PI * 2;
         var sx = cx + Math.round(Math.cos(a) * 10), sy = cy + Math.round(Math.sin(a) * 6);
-        elipse(ctx, sx, sy, 3, 2, K); elipse(ctx, sx, sy, 2, 1, PEDRA[i % 3]);
+        B.pedra(ctx, sx - 2, sy - 2, 5, 4, PEDRA);
       }
       elipse(ctx, cx, cy, 9, 5, K); elipse(ctx, cx, cy, 8, 4, '#7a3fd0');
       elipse(ctx, cx, cy, 7, 4, '#b57cff'); elipse(ctx, cx, cy, 5, 3, '#ff9ed2'); elipse(ctx, cx, cy, 3, 2, '#ffd6ec'); elipse(ctx, cx, cy, 1, 1, '#ffffff');
