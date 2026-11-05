@@ -6,11 +6,11 @@
    O passo é PURO (passo(estado, dt, jogador) só mexe no estado; os eventos vão para estado.eventos e a parte de fora
    emite): testável no Node. Sorteios com Reino.Desenho.rng (nada de Math.random).
    Interno Reino._bosqueCombate (com bosque-desenho.js): { estado, desenho: { itens(p, t, animar), sobre(p, t, animar) },
-   desmaio: { desde } | null, t (o `t` do quadro) }.
+   desmaio: { desde } | null, t (o `t` do quadro), vencidoEm: { id: Date.now() de quando venceu } }.
    node: true: nada de DOM, Progresso nem Cena no carregamento (só dentro das funções). */
 (function () {
   var R = window.Reino;
-  var S = R._bosqueCombate = { estado: null, desenho: null, desmaio: null, t: 0, grade: null };
+  var S = R._bosqueCombate = { estado: null, desenho: null, desmaio: null, t: 0, grade: null, vencidoEm: {} };
   var CENA = 'bosque', OCUPACAO = 'bosque-desmaio', T = 16;
   var TIPOS = ['facil', 'medio', 'dificil'];
   var SEMENTE = 20261105;
@@ -49,13 +49,15 @@
       golpe: null, desmaiado: false, parados: false, eventos: [], fantasmas: [],
       limites: { x0: cm.x * T + 4, y0: cm.y * T + 12, x1: (cm.x + cm.w) * T - 4, y1: (cm.y + cm.h) * T },
       segura: { x0: (sp.x - zs) * T, y0: (sp.y - zs) * T, x1: (sp.x + zs + 1) * T, y1: (sp.y + zs + 1) * T } };
+    var b = c.raioToque + 1, Z = est.segura;
+    est.barreira = { x0: Z.x0 - b, y0: Z.y0 - b, x1: Z.x1 + b, y1: Z.y1 + b };
     var casas = [], n = 0;
     TIPOS.forEach(function (tipo) {
       var quantos = (c.quantos && c.quantos[tipo]) || 0, z = c.zonas[tipo], lista = [], x, y;
       if (!quantos || !z) return;
       for (y = Math.max(z[0], cm.y); y <= Math.min(z[1], cm.y + cm.h - 1); y++) {
         for (x = cm.x; x < cm.x + cm.w; x++) {
-          if (mapa.solido(x, y) || (Math.abs(x - sp.x) <= zs && Math.abs(y - sp.y) <= zs)) continue;
+          if (mapa.solido(x, y) || dentro(est.barreira, x * T + T / 2, y * T + 12)) continue;
           lista.push([x, y]);
         }
       }
@@ -85,9 +87,10 @@
     f.dx = dx / d; f.dy = dy / d;
     f.estado = 'recuando'; f.ate = est.t + est.cfg.recuoMs;
   }
-  // fora do cômodo não sai; na zona segura não entra (empurrado pela borda mais perto)
+  // fora do cômodo não sai; na zona segura não entra: fica a mais de raioToque da borda dela (a barreira), para o
+  // toque nunca chegar a quem está lá dentro (empurrado pela borda mais perto)
   function prender(est, f) {
-    var L = est.limites, Z = est.segura;
+    var L = est.limites, Z = est.barreira;
     f.x = Math.max(L.x0, Math.min(L.x1, f.x)); f.y = Math.max(L.y0, Math.min(L.y1, f.y));
     if (!dentro(Z, f.x, f.y)) return;
     var e = f.x - Z.x0, d = Z.x1 - f.x, c = f.y - Z.y0, b = Z.y1 - f.y, m = Math.min(e, d, c, b);
@@ -217,11 +220,14 @@
   function vidaMax() { var B = R.Bosque; return B && B.vidaMax ? B.vidaMax() : cfg().jogador.vidaBase; }
   function dano() { var B = R.Bosque; return B && B.dano ? B.dano() : cfg().jogador.danoBase; }
   function temEspada() { var B = R.Bosque; return B && B.temEspada ? !!B.temEspada() : true; }
-  // o jogador do passo (um objeto só, reaproveitado)
-  var JOG = { x: 0, y: 0, olharX: 0, olharY: 1, vidaMax: 0, dano: 0 };
+  // o jogador do passo (um objeto só, reaproveitado). Vida máxima e dano só mudam com ponto ou acerto (eventos do
+  // Bosque) e são lidos de novo nesses eventos e ao entrar no Bosque, não a cada quadro
+  var JOG = { x: 0, y: 0, olharX: 0, olharY: 1, vidaMax: 0, dano: 0 }, lidos = false;
+  function lerValores() { JOG.vidaMax = vidaMax(); JOG.dano = dano(); lidos = true; }
   function jogador() {
     var J = window.Jogador;
-    JOG.x = J.x; JOG.y = J.y; JOG.olharX = J.olharX; JOG.olharY = J.olharY; JOG.vidaMax = vidaMax(); JOG.dano = dano();
+    if (!lidos) lerValores();
+    JOG.x = J.x; JOG.y = J.y; JOG.olharX = J.olharX; JOG.olharY = J.olharY;
     return JOG;
   }
   // a caixa de todos os cômodos do interior (em tiles)
@@ -238,7 +244,8 @@
     var def = cena.def || R.Interiores.def(CENA);
     S.estado = novoEstado({ comodo: caixa(def), spawn: def.spawn, solido: cena.solido }, cfg());
     S.estado.parados = !!R.congelado;
-    S.estado.vida = S.estado.max = vidaMax();
+    lerValores();
+    S.estado.vida = S.estado.max = JOG.vidaMax;
     return S.estado;
   }
   function emitir(est) {
@@ -246,6 +253,7 @@
     var lista = est.eventos.splice(0, est.eventos.length);
     for (var i = 0; i < lista.length; i++) {
       if (lista[i].tipo === 'desmaio') desmaiar();
+      if (lista[i].tipo === 'vencido') S.vencidoEm[lista[i].id] = Date.now();
       if (R.util && R.util.emit) R.util.emit(R.EVENTOS.BOSQUE, lista[i]);
     }
   }
@@ -268,6 +276,15 @@
     }, cfg().desmaioMs);
   }
 
+  /* proteção: vencido há mais de vencidoPresoMs sem devolver (a pergunta não abriu) volta a esperar a hora de voltar */
+  function soltarPresos(est) {
+    var agora = Date.now(), limite = cfg().vencidoPresoMs;
+    est.fantasmas.forEach(function (f) {
+      var em = S.vencidoEm[f.id];
+      if (f.estado === 'vencido' && (em === undefined || agora - em > limite)) devolverNo(est, f.id);
+    });
+  }
+
   var ultimoT = null;
   var camada = {
     ativo: function () { return !!window.Jogador && !!naCena(); },
@@ -285,9 +302,9 @@
   // Espaço/Enter atacam só no Bosque, sem bloqueio nem tela, com o foco fora de controle e sem alvo perto (entrada.js)
   var ligado = false;
   function ligar() {
-    if (ligado || typeof document === 'undefined') return;
+    if (ligado) return;
     ligado = true;
-    document.addEventListener('keydown', function (e) {
+    if (typeof document !== 'undefined') document.addEventListener('keydown', function (e) {
       if (e.key !== ' ' && e.key !== 'Enter') return;
       if (!naCena() || bloqueado()) return;
       var foco = document.activeElement;
@@ -298,11 +315,18 @@
       e.preventDefault();
       API.atacar();
     });
-    // entrou no Bosque vindo de fora: vida cheia e fantasmas no ninho
+    // entrou no Bosque vindo de fora: valores relidos, vida cheia, fantasmas no ninho e os vencidos presos soltos
     R.util.on(R.EVENTOS.CENA, function (m) {
       ultimoT = null;
-      if (m && m.para === CENA && m.de !== CENA && S.estado) { reiniciarEstado(S.estado); emitir(S.estado); }
+      if (!m || m.para !== CENA || m.de === CENA) return;
+      lidos = false;
+      if (!S.estado) return;
+      lerValores();
+      soltarPresos(S.estado);
+      reiniciarEstado(S.estado);
+      emitir(S.estado);
     });
+    R.util.on(R.EVENTOS.BOSQUE, function (e) { if (e && (e.tipo === 'ponto' || e.tipo === 'acerto')) lidos = false; });
   }
 
   var API = R.BosqueCombate = {

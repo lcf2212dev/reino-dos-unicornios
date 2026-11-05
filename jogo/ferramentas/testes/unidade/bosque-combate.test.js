@@ -129,12 +129,13 @@ test('toque tira vida (força do tipo), invencível um tempo, regenera; vida zer
 test('persegue dentro da visão, preso pela coleira, e nunca entra na zona segura', () => {
   const { BC, cfg } = montar();
   const est = BC.novoEstado(MAPA, cfg);
-  const f = est.fantasmas.find((x) => x.tipo === 'facil');
-  const j = { x: f.x + cfg.visao - 20, y: f.y, olharX: 0, olharY: 1, vidaMax: 10 };
-  const antes = Math.abs(j.x - f.x);
+  // o fácil mais acima (longe da zona segura), com ela logo acima dele
+  const f = est.fantasmas.filter((x) => x.tipo === 'facil').sort((a, b) => a.casaY - b.casaY)[0];
+  const j = { x: f.x, y: f.y - (cfg.visao - 20), olharX: 0, olharY: 1, vidaMax: 10 };
+  const antes = Math.abs(j.y - f.y);
   BC.passo(est, 50, j);
   assert.strictEqual(f.estado, 'perseguindo');
-  assert.ok(Math.abs(j.x - f.x) < antes);
+  assert.ok(Math.abs(j.y - f.y) < antes);
   // ela foge para longe: o fantasma não passa da coleira (+ um passo)
   let maior = 0;
   for (let t = 0; t < 20000; t += 50) {
@@ -148,6 +149,28 @@ test('persegue dentro da visão, preso pela coleira, e nunca entra na zona segur
   andar(BC, est, 30000, Object.assign(sp, { vidaMax: 10 }));
   est.fantasmas.forEach((x) => assert.ok(!(x.x >= Z.x0 && x.x < Z.x1 && x.y >= Z.y0 && x.y < Z.y1), x.id + ' na zona segura'));
   assert.strictEqual(est.vida, 10);
+});
+
+test('zona segura: na borda dela, por dentro, nenhum toque chega (o fantasma fica a mais de raioToque)', () => {
+  const { BC, cfg } = montar();
+  const est = BC.novoEstado(MAPA, cfg), Z = est.segura;
+  // ela parada em cada canto e no meio de cada borda, por dentro; os fantasmas correm atrás de quem está por perto
+  const pontos = [[Z.x0, Z.y0], [Z.x1 - 0.5, Z.y0], [Z.x0, Z.y1 - 0.5], [Z.x1 - 0.5, Z.y1 - 0.5],
+    [(Z.x0 + Z.x1) / 2, Z.y0], [Z.x0, (Z.y0 + Z.y1) / 2], [Z.x1 - 0.5, (Z.y0 + Z.y1) / 2]];
+  for (const [x, y] of pontos) {
+    // alguns fantasmas trazidos para logo fora, vagando com o alvo bem em cima dela (a borda os segura)
+    est.fantasmas.forEach((f, i) => {
+      if (i % 4) return;
+      f.x = f.casaX = x + (x < 450 ? -30 : 30); f.y = f.casaY = y - 30;
+      f.estado = 'vagando'; f.pausa = false; f.alvoX = x; f.alvoY = y;
+    });
+    andar(BC, est, 4000, { x, y, olharX: 0, olharY: 1, vidaMax: 10 });
+    est.fantasmas.forEach((f) => {
+      assert.ok(Math.hypot(f.x - x, f.y - y) > cfg.raioToque, f.id + ' encostou nela dentro da zona segura em ' + x + ',' + y);
+    });
+  }
+  assert.strictEqual(est.vida, 10, 'levou toque dentro da zona segura');
+  assert.ok(!est.eventos.some((e) => e.tipo === 'vida' && e.n < 10));
 });
 
 test('no jogo: congela com a cena bloqueada ou tela aberta; ativo só no Bosque; atacar pela API', () => {
@@ -200,4 +223,32 @@ test('modo congelado: fantasmas parados no ninho (foto do e2e estável)', () => 
   for (let t = 0; t < 10000; t += 16) camada.itensDesenho(pintor, t, false);
   R._bosqueCombate.estado.fantasmas.forEach((f) => assert.deepStrictEqual([f.x, f.y], [f.casaX, f.casaY]));
   assert.ok(BC.fantasmas().every((f) => f.estado === 'vagando'));
+});
+
+test('no jogo: vida máxima e dano lidos só com ponto/acerto e ao entrar; vencido preso volta a esperar ao entrar', () => {
+  const { R, ctx, BC, cfg } = montar();
+  let lidas = 0, vidaMax = 10;
+  R.Bosque = { vidaMax: () => { lidas++; return vidaMax; }, dano: () => 1, temEspada: () => true };
+  const cena = { id: 'bosque', tipo: 'interior', grade: {}, def: { spawn: MAPA.spawn, comodos: [{ rect: MAPA.comodo }] }, solido: MAPA.solido };
+  R.Cena = { atual: () => cena, bloqueado: () => false };
+  ctx.Jogador = { x: 28 * T + 8, y: 39 * T + 12, olharX: 0, olharY: -1, tile: () => ({ x: 28, y: 39 }) };
+  R.modulo('bosque-combate').iniciar({});
+  const camada = R.modulo('bosque-combate').camada, pintor = { escala: 2, cam: { x: 0, y: 0 }, ctx: null, ret() {}, sprite() {} };
+  for (let t = 0; t < 2000; t += 16) camada.itensDesenho(pintor, t, false);
+  assert.ok(lidas <= 2, 'leu a vida máxima a cada quadro: ' + lidas);
+  // ponto em Vida: relê no próximo quadro e a vida nova já vem cheia
+  vidaMax = 12;
+  R.util.emit(R.EVENTOS.BOSQUE, { tipo: 'ponto' });
+  camada.itensDesenho(pintor, 2016, false);
+  assert.strictEqual(BC.vida().n + '/' + BC.vida().max, '12/12');
+  // vencido sem devolver: ao entrar no Bosque vinda de fora, depois de vencidoPresoMs, volta a esperar
+  const est = R._bosqueCombate.estado, f = est.fantasmas[0], g = est.fantasmas[1];
+  f.estado = 'vencido'; g.estado = 'vencido';
+  R._bosqueCombate.vencidoEm[f.id] = Date.now() - cfg.vencidoPresoMs - 1000;
+  R._bosqueCombate.vencidoEm[g.id] = Date.now();
+  const antes = lidas;
+  R.util.emit(R.EVENTOS.CENA, { de: 'mapa', para: 'bosque' });
+  assert.strictEqual(f.estado, 'esperando', 'o preso não foi solto');
+  assert.strictEqual(g.estado, 'vencido', 'soltou o que ainda espera a pergunta');
+  assert.ok(lidas > antes, 'não releu ao entrar');
 });

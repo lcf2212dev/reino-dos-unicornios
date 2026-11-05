@@ -199,7 +199,7 @@ Reino.config = {
     tipos: {
       facil: { vida: 2, forca: 1, velocidade: 16 },    // lilás
       medio: { vida: 4, forca: 2, velocidade: 24 },    // azul-turquesa
-      dificil: { vida: 7, forca: 3, velocidade: 34 },  // rosa-vinho com coroa
+      dificil: { vida: 5, forca: 2, velocidade: 28 },  // rosa-vinho com coroa (nível 1, 1 golpe a cada 700 ms: vence com folga)
     },
     quantos: { facil: 5, medio: 4, dificil: 3 },        // fantasmas de cada tipo no Bosque ao mesmo tempo
     zonas: { facil: [27, 38], medio: [15, 26], dificil: [3, 14] },   // fileiras (tiles) onde cada tipo nasce e vagueia
@@ -210,6 +210,8 @@ Reino.config = {
     recuoMs: 700,                // o fantasma recua por esse tempo depois de encostar ou de levar golpe
     voltaMs: 20000,              // fantasma vencido volta a aparecer depois desse tempo
     vencidoMs: 500,              // animação do fantasma sumindo antes da pergunta
+    vencidoPresoMs: 60000,       // proteção: vencido há mais que isso sem a pergunta devolver volta a contar voltaMs
+                                 // (quando ela entra no Bosque vinda de fora)
     desmaioMs: 1600,             // animação do desmaio antes de voltar ao começo
   },
   novidadeDias: 45,   // dias em que o selo "✨ Novo!" aparece num lugar novo (lugar.novidade)
