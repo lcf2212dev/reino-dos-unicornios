@@ -1,9 +1,5 @@
 # Bosque dos Fantasmas (portal no mapa e combate com perguntas)
 
-<!-- validar-docs: ignorar-arquivo -->
-<!-- Onda 0: boa parte dos arquivos e da API abaixo ainda vai ser entregue pelas frentes A a D. Quem integra a
-     última frente tira a marca acima e roda node jogo/ferramentas/validar/validar-docs.js. -->
-
 Pedido: `pedidos/2026-11-05-portal-fantasmas.md`; plano: `pedidos/2026-11-05-portal-fantasmas.plano.md`. Um portal
 brilhando entre as árvores à direita da Minha Casa leva a um bosque de céu aberto onde ela vence fantasmas fofos
 com uma espada; cada fantasma vencido traz uma pergunta. Acertou: 1 XP e 1 estrela. Errar, fechar ou desmaiar não
@@ -11,7 +7,7 @@ tira nada.
 
 ## Índice
 1. Onde está no código · 2. Ids e prefixos · 3. Números · 4. Save · 5. API · 6. Falas e vozes · 7. Fluxo ·
-8. Posse de arquivos e provisórios · 9. Testes
+8. Testes
 
 ## 1. Onde está no código
 | Parte | Arquivo |
@@ -44,12 +40,14 @@ Manifesto: `sistemas/bosque-falas|bosque|bosque-combate|bosque-desenho` logo dep
 - Fantasmas: tipos `facil` (lilás), `medio` (azul-turquesa), `dificil` (rosa-vinho com coroa); id `f<n>`.
 - Ocupação da cena: `'bosque-desmaio'`. Chave do móvel por nível: `'bosque:' + n`.
 - Zonas (fileiras do interior, em `config.fantasmas.zonas`): fáceis embaixo, perto do spawn; difíceis em cima.
-  Zona segura de `zonaSegura` tiles em volta do spawn: sem fantasma (e o e2e não vê fantasma no spawn).
+  Zona segura de `zonaSegura` tiles em volta do spawn: sem fantasma, e com uma barreira de `raioToque` em volta dela
+  (`bosque-combate.js:prender`): o fantasma fica fora da borda, então o toque nunca chega a quem está lá dentro.
 
 ## 3. Números
 Todos em `Reino.config.fantasmas` (cada um comentado lá): acertos por nível, nível máximo, estrelas por acerto, tipos
 de pergunta, vida/dano/velocidade do jogador por ponto, vida/força/velocidade de cada tipo de fantasma, quantos de
-cada, zonas, zona segura, visão, coleira, raio do toque e os tempos. Nenhum número desses fica no código.
+cada, zonas, zona segura, visão, coleira, raio do toque e os tempos (`recuoMs`, `voltaMs`, `vencidoMs`,
+`vencidoPresoMs`, `desmaioMs`). Nenhum número desses fica no código nem neste doc.
 
 ## 4. Save (`save-e-mescla.md` §11)
 - `bosque: { acertos, espada, vencidos }`, `mesclar: 'contadores'` (`espada` = 0 ou 1).
@@ -57,8 +55,10 @@ cada, zonas, zona segura, visão, coleira, raio do toque e os tempos. Nenhum nú
 - Os dois: `novoCiclo: 'mantem'`, `copiaSeguranca: true`. Registrados em `sistemas/bosque.js`.
 - Derivados (nunca guardados): nível = `min(nivelMax, 1 + floor(acertos / acertosPorNivel))`; pontos = escolhas
   válidas com nível ≤ o atual; pendentes = níveis 2..atual sem escolha.
-- Móvel por nível: no `casaMoveis`, chave `bosque:<n>` (`casa.md` §12). Sem casa, fica pendente e aparece quando ela
-  ganhar a casa.
+- Móvel por nível: no `casaMoveis`, chave `bosque:<n>` (`casa.md` §12), da fonte `'bosque'` que `sistemas/bosque.js`
+  registra em `CasaMoveis.registrarFonte` (`chaves`, `titulo`, `soNovos: true`). As opções da chave são só os móveis
+  avulsos que ela ainda não tem (`casa-moveis.js:opcoes`: sem repetido nem "Mais um!"). Se já tem todos, `chaves()`
+  vem vazia e o nível fica sem móvel (nada pendente). Sem casa, fica pendente e aparece quando ela ganhar a casa.
 
 ## 5. API
 ```
@@ -70,9 +70,11 @@ Reino.Bosque (sistemas/bosque.js)
 Reino.BosqueCombate (sistemas/bosque-combate.js)
   ativo() vida() → { n, max }  atacar() → bool  fantasmas() → [{ id, tipo, x, y, vida, max, estado }]
   devolver(id) reiniciar()  passo(estado, dt, jogador) (puro, testável no Node)
-Reino.EVENTOS.BOSQUE  carga { tipo: 'vida' | 'golpe' | 'vencido' (+ id, tipo do fantasma) | 'desmaio' | 'acerto' | 'ponto' }
+Reino.EVENTOS.BOSQUE  carga { tipo: 'vida' (+ n, max) | 'golpe' (+ acertou) | 'vencido' (+ id, fantasma = o tipo) | 'desmaio'
+                      | 'acerto' (+ materia, nivel) | 'ponto' (+ nivel, h) }
 Reino.UI (ui/bosque-*.js)
-  telaEspadaBosque() → P   perguntaFantasma(f) → P<'certo'|'errado'|'depois'>   subirNivelBosque(n) → P   telaBosque()
+  telaEspadaBosque() → P   perguntaFantasma(f) → P<'certo'|'errado'|'depois'>   telaBosque()
+  subirNivelBosque(n, falas?) → P<'forca'|'vida'|'velocidade'|null>   dicaEspadaBosque() → texto
 Jogador.registrarFatorVelocidade(fn)   // Reino.Bosque registra fn = no 'bosque' ? fatorVelocidade() : 1
 I.FUNDOS.bosque = { cor, desenhar(ctx, w, h), saida(ctx, px, py) }   // saida = o portal de volta
 ```
@@ -80,49 +82,50 @@ I.FUNDOS.bosque = { cor, desenhar(ctx, w, h), saida(ctx, px, py) }   // saida = 
   (`Reino.Bimestres.atual`: só as matérias desse bimestre e não arquivadas), valendo sala feita ou não. Cada pergunta
   tem a mesma chance: não se sorteia a matéria e depois a sala. Só tipos com resposta conferível
   (`config.fantasmas.perguntaTipos`: `escolha`, `vf`, `varias`; nunca `livre`). Sem fila e sem evitar repetição.
-  Sorteio pela chave (`U.sortear(lista, 'bosque:pergunta')`), para o modo congelado.
+  Sorteio pela chave (`U.sortear(lista, 'bosque:pergunta')`), para o modo congelado. `Bosque.perguntas()` é a lista.
+- A pergunta mostra a página do livro da sala (`d.livro`) aberta acima do enunciado, "Leia antes"
+  (`ui/bosque-pergunta.js:contexto`, `UI.desenharCarta`); o texto de apoio e a figura vêm no card do `Desafios.render`.
 - Acerto: `P.ganharEstrelas(estrelasPorAcerto)`, `P.salvar()`, `Aura.contar([true], materia)`. Erro: só
   `Aura.contar([false], materia)`. Uma tentativa por fantasma; fechar a pergunta = erro.
 - Combate: a simulação avança em `camada.itensDesenho` (o laço não tem `atualizar`); congela com
   `Reino.Cena.bloqueado()` ou tela aberta; `dt` do `t`, no máximo 50 ms; sorteios com `Reino.Desenho.rng(semente)`.
 - Ataque: botão da espada (`UI.registrarBotaoHud`, redondo, embaixo à direita), Espaço ou Enter só quando: cena
-  `bosque`, não bloqueada, sem tela, foco fora de controle e sem `alvoPerto`. Chip e botão escondidos fora do Bosque.
+  `bosque`, não bloqueada, sem tela, foco fora de controle e sem `alvoPerto` (`bosque-combate.js:ligar`). Sem a espada
+  `atacar()` devolve false. Chip e botão escondidos fora do Bosque (e o botão, sem a espada).
+- Segurar o botão da espada (dedo ou mouse) repete o golpe a cada `jogador.recargaMs`, como segurar o Espaço; para ao
+  soltar, ao abrir tela e ao sair do Bosque (`ui/bosque-hud.js:botaoEspada`).
+- Dica do botão (só na tela, sem voz), até o 1º golpe da sessão: `UI.dicaEspadaBosque()` muda com o toque
+  (`Reino.ambiente.toque()`): em tela de toque só "Toque na espada para atacar."; senão também fala do Espaço.
+- Vencido preso: `vencidoPresoMs` sem a UI devolver o fantasma (a pergunta não abriu) o faz voltar a contar `voltaMs`;
+  vale ao entrar no Bosque vindo de fora (`bosque-combate.js:soltarPresos`).
 
 ## 6. Falas e vozes
 - Claude: `Reino.BosqueFalas` (`sistemas/bosque-falas.js`), voz `claude`, pacote `interior-bosque`
   (`som-musica-e-voz.md` §4). Chaves: `espada`, `vencido`, `acerto` (uma das duas, sorteada), `erro`, `nivel`,
   `ponto.forca|vida|velocidade`, `semCasa`, `desmaio`. Nada de número na fala.
 - Objetos do Bosque: `interiores/bosque/falas.js` (`Reino.falasDoPredio('bosque', …)`), mesmo pacote.
-- Só na tela (não falado): "Toque na espada, ou aperte Espaço, para atacar."
+- Só na tela (não falado): a dica da espada (§5).
 
 ## 7. Fluxo
-1. Entrar: pisar ou tocar o portal → íris → interior `bosque`. Ao fim da íris, se `!Bosque.temEspada()`, abre
-   `UI.telaEspadaBosque()` e `ganharEspada()`; nunca no modo congelado.
-2. Fantasma vencido: o combate emite `BOSQUE { tipo: 'vencido', id, tipo }` → a UI abre `perguntaFantasma`, chama
-   `acertou`/`errou` e depois `BosqueCombate.devolver(id)` (ele volta depois de `voltaMs`).
-3. Subiu de nível: `subirNivelBosque(n)` (3 cartões; "Depois"/Esc deixa pendente); depois, se `Casa.ganhou()`,
-   `UI.escolherMovelCasa(chaveMovel(n))`, senão o Claude fala `semCasa`.
+Quem abre cada tela e quando:
+| Tela | Quem abre | Quando |
+|---|---|---|
+| `telaEspadaBosque` | `ui/bosque-nivel.js` (ouve `EV.TRANSICAO`) | fim da íris de entrada no Bosque, se `!temEspada()`, sem tela nem cena ocupada; nunca no modo congelado. `ganharEspada()` roda ao abrir |
+| `perguntaFantasma` | `ui/bosque-pergunta.js` (ouve `BOSQUE` `vencido`) | uma por vez, em fila; espera outra tela fechar (`EV.TELAS`) |
+| `subirNivelBosque` | `perguntaFantasma` (ao fechar, se `acertou` devolveu `subiu`) e `telaBosque` (botão "Pôr o ponto", pendentes) | nível novo ou ponto pendente |
+| `escolherMovelCasa` | `subirNivelBosque`, depois do ponto | só se `Casa.ganhou()` e a chave `bosque:<n>` ainda pendente; sem casa o Claude fala `semCasa` |
+| `telaBosque` | chip do HUD (`ui/bosque-hud.js`) | toque no chip, só no Bosque e sem outra tela |
+
+1. Entrar: pisar ou tocar o portal → íris → interior `bosque` (tela da espada na 1ª vez).
+2. Fantasma vencido: `bosque-combate.js:passo` emite `BOSQUE { tipo: 'vencido', id, fantasma }` (`fantasma` = o tipo)
+   → a UI abre `perguntaFantasma`, chama `acertou`/`errou` e, ao fechar, `BosqueCombate.devolver(id)` (ele volta
+   depois de `voltaMs`). Fechar sem responder conta como erro.
+3. Subiu de nível: `subirNivelBosque(n)` (3 cartões; "Depois"/✕/Esc deixam pendente, resolve `null`); depois do
+   ponto, o móvel do nível (tabela acima).
 4. Desmaio (vida 0): `Cena.ocupar('bosque-desmaio')` + estrelinhas; o Claude fala `desmaio`;
    `Cena.irPara('bosque', spawn, { x: 0, y: -1 })`; `reiniciar()` (vida cheia). Nada se perde.
 5. Sair: o portal de volta (saída) leva ao mapa, em (53, 39), ao lado do portal.
 
-## 8. Posse de arquivos e provisórios
-| Frente | Arquivos |
-|---|---|
-| 0 (contrato) | `config.js` (bloco), `eventos.js` (`BOSQUE`), `jogador.js` (fator), `interiores-estatico.js` (gancho da saída), `bosque/lugar.js`, `sistemas/bosque-falas.js`, este contrato |
-| A — portal no mapa e ícones | `interiores/bosque/fora.js`, `interiores/bosque/icones.js` |
-| B — cenário | `interiores/bosque/bosque.js`, `fundo.js`, `objetos.js`, `objetos-2.js`, `falas.js` |
-| C1 — regras, save, móvel por nível | `sistemas/bosque.js`, `sistemas/casa-moveis.js`, `ui/casa-moveis.js` |
-| C2 — combate e desenho | `sistemas/bosque-combate.js`, `sistemas/bosque-desenho.js` |
-| D — telas e HUD (depois de C1) | `ui/bosque-hud.js`, `ui/bosque-pergunta.js`, `ui/bosque-nivel.js`, `css/ui-bosque.css` |
-
-Provisórios da onda 0 (cada dono reescreve o arquivo inteiro):
-- `bosque/fora.js`: um disco rosa e lilás chato (sem ele o mapa desenharia a torre de reserva). Dono: A.
-- `bosque/icones.js`: só o 👻 (o validador de conteúdo exige desenho para o emoji do menu). Dono: A.
-- `bosque/bosque.js`: esqueleto válido (piso `palha` e parede `madeira` com paleta verde, objetos emprestados de
-  outros prédios, o chão inteiro como corredor e um `I.FUNDOS.bosque` provisório com `saida`, criado só se ainda não
-  existir). Dono: B, que tira tudo isso (o fundo vai para `fundo.js`).
-
-## 9. Testes
+## 8. Testes
 - `npm run validar` (interiores, conteúdo, ícones), `npm run unidade -- --so 'bosque'`, `npm run ver -- --ir bosque`.
 - e2e: `--esperado 'interior-bosque|comodo-bosque-|tela-lugares|^dados/(falas|mapa|interiores|loja|save-estado-novo|save-mescla|npcs-status)\.json$|^vozes\.json$'`.
