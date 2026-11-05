@@ -63,10 +63,17 @@
     });
     return l;
   }
+  function vale() { return !!(R.Casa && R.Casa.ganhou() && (R.moveisCasa || []).length); }
+  /** a chave (sala ou de fonte) já tem o móvel escolhido? */
+  function escolhida(chave) { var c = campo(); return tem(c, chave) && !!escolhido(c[chave]); }
+  function livre(k) { return !escolhida(k); }
+  /** só as salas que ainda dão um móvel (sem as fontes: uma fonte pode contar com elas sem dar volta) */
+  function salasPendentes() {
+    return vale() ? salasQueContam().map(function (x) { return x.sala.id; }).filter(livre) : [];
+  }
   /** as chaves (ids das salas, depois as das fontes) que ainda dão um móvel, na ordem; nada antes de ganhar a casa */
   function pendentes() {
-    if (!R.Casa || !R.Casa.ganhou() || !(R.moveisCasa || []).length) return [];
-    var c = campo(), livre = function (k) { return !(tem(c, k) && escolhido(c[k])); };
+    if (!vale()) return [];
     var salas = salasQueContam().map(function (x) { return x.sala.id; });
     var outras = chavesDasFontes().map(function (x) { return x.chave; })
       .filter(function (k, i, l) { return salas.indexOf(k) < 0 && l.indexOf(k) === i; });
@@ -119,8 +126,8 @@
   /** os ids dos móveis que ela tem (ao menos uma peça), na ordem do registro */
   function ganhos() { return (R.moveisCasa || []).filter(function (m) { return qtd(m.id) > 0; }).map(function (m) { return m.id; }); }
 
-  R.CasaMoveis = { qtd: qtd, pendentes: pendentes, salaInfo: salaInfo, titulo: titulo, opcoes: opcoes, escolher: escolher,
-    ganhos: ganhos, registrarFonte: registrarFonte };
+  R.CasaMoveis = { qtd: qtd, pendentes: pendentes, salasPendentes: salasPendentes, escolhida: escolhida, salaInfo: salaInfo,
+    titulo: titulo, opcoes: opcoes, escolher: escolher, ganhos: ganhos, registrarFonte: registrarFonte };
 
   R.registrarModulo({
     id: 'casa-moveis',

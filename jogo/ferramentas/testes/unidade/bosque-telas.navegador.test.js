@@ -2,7 +2,8 @@
 // dentro do Bosque; o prêmio da espada na 1ª entrada e não na 2ª; a pergunta do fantasma (certo: +1 estrela e +1 XP;
 // errado ou fechada: nada, e o fantasma volta; o texto-base do livro acima da pergunta); segurar a espada repete o
 // golpe; a dica sem o Espaço no toque; o 10º acerto abre o ponto e depois o móvel (com casa) ou a fala do
-// móvel guardado (sem casa); Esc e Tab/Enter no ponto; a vida zero não perde nada. Servidor e banco de TESTE novos
+// móvel guardado (sem casa); Esc e Tab/Enter no ponto; a vida zero não perde nada. Todo tipo de pergunta da sala
+// (um caso por tipo: certo dá +1 estrela, errado não dá nada) e a digitação de verdade pelo teclado. Servidor e banco de TESTE novos
 // (cenario.js), modo congelado (o prêmio só abre com Reino.congelado desligado de propósito, na entrada).
 const { test } = require('node:test');
 const assert = require('assert');
@@ -245,6 +246,89 @@ test('bosque: HUD, prêmio, pergunta, nível, móvel e desmaio', { timeout: 3000
     assert.deepStrictEqual([o.estrelas, o.acertos, o.pontos], [antes3.estrelas, antes3.acertos, antes3.pontos], 'nada se perde');
     assert.strictEqual(await c.js('Reino.Cena.ocupada()'), null);
     await c.js('Reino.Desafios.pontuar = __pontuar; 1');
+    assert.deepStrictEqual(c.erros, []);
+  } finally { await c.fechar(); }
+});
+
+// abre a pergunta do fantasma com o desafio de id `id`; certo: a resposta certa do tipo (def.exemplos.certa) posta no
+// controle (opts.valorInicial: a tela real do tipo, preenchida); errado: o controle devolve null (pontuar 0) e está pronto
+const PERGUNTA_TIPO = (id, certo) => `(() => {
+  const B = Reino.Bosque, D = Reino.Desafios, q = B.perguntas().find((x) => x.desafio.id === ${JSON.stringify(id)});
+  if (!window.__render) window.__render = D.render;
+  D.render = function (d, opts) {
+    const def = Reino.tiposDesafio[d.tipo];
+    const v = def.exemplos.certa(d);
+    if (d.tipo === 'desenho') v.px = '1'.padEnd(24 * 24, '0');   // a prancheta inteira (o exemplo tem só 1 quadradinho)
+    const ctrl = __render(d, ${certo} ? Object.assign({}, opts, { valorInicial: v }) : opts);
+    // errado: null (pontuar 0); tipo que não lê valorInicial (separar): a certa vem pelo valor()
+    if (!${certo}) { ctrl.valor = () => null; ctrl.pronto = () => true; } else if (!ctrl.pronto()) { ctrl.valor = () => v; ctrl.pronto = () => true; }
+    return ctrl;
+  };
+  B.pergunta = () => q;
+  window.__fim = null;
+  Reino.UI.perguntaFantasma({ id: 'fx' }).then((v) => { __fim = v; });
+  return q.desafio.tipo;
+})()`;
+
+test('bosque: a pergunta de todo tipo da sala (certo: +1 estrela; errado: nada e a certa por escrito) e o teclado', { timeout: 300000 }, async () => {
+  const c = await abrirCenario({ tamanho: 'celular', pasta: pasta() });
+  try {
+    await c.js('Reino.UI.fecharTodas(); Reino.Progresso.estado().bosque = { acertos: 0, espada: 1, vencidos: 0 }; 1');
+    await c.avancar(300);
+    // um desafio de cada tipo que entra no sorteio (o 1º de cada); a lista tem de ter os tipos da sala, menos os de fora
+    const casos = await c.js(`(() => { const vistos = {};
+      Reino.Bosque.perguntas().forEach((q) => { if (!vistos[q.desafio.tipo]) vistos[q.desafio.tipo] = q.desafio.id; });
+      return vistos; })()`);
+    const fora = await c.js('Reino.config.fantasmas.perguntaForaTipos');
+    ['digitar', 'ligar', 'completar', 'tabela', 'marcar', 'desenho', 'escrever', 'separar', 'vfLista', 'escolha', 'varias']
+      .forEach((t) => assert.ok(casos[t], 'o tipo ' + t + ' entra no sorteio'));
+    fora.forEach((t) => assert.ok(!casos[t], t + ' fica de fora'));
+    const estado = () => c.js(`({ estrelas: Reino.Progresso.estrelas(), acertos: Reino.Bosque.acertos(),
+      vencidos: Reino.Progresso.estado().bosque.vencidos, fim: window.__fim,
+      texto: (document.querySelector('.tela-bosque-pergunta .bosque-retorno') || {}).textContent || '',
+      editaveis: [...document.querySelectorAll('.tela-bosque-pergunta .desafio input, .tela-bosque-pergunta .desafio textarea')].filter((x) => !x.readOnly).length })`);
+    for (const [tipo, id] of Object.entries(casos)) {
+      for (const certo of [true, false]) {
+        // sem subir de nível no meio (a tela do ponto): o acerto nunca é o 10º (só para cima: a mescla guarda o maior)
+        await c.js('(() => { const b = Reino.Progresso.estado().bosque; if (b.acertos % 10 === 9) b.acertos++; return 1; })()');
+        const antes = await estado();
+        assert.strictEqual(await c.js(PERGUNTA_TIPO(id, certo)), tipo);
+        await c.avancar(300);
+        assert.strictEqual(await c.js("!document.querySelector('.tela-bosque-pergunta .bosque-botao').disabled"), true, tipo + ': pronta, o Conferir liga');
+        await c.js("document.querySelector('.tela-bosque-pergunta .bosque-botao').click(); 1");
+        await c.avancar(100);
+        const o = await estado();
+        const ganho = [o.estrelas - antes.estrelas, o.acertos - antes.acertos, o.vencidos - antes.vencidos];
+        assert.deepStrictEqual(ganho, certo ? [1, 1, 1] : [0, 0, 1], tipo + (certo ? ': certo dá 1 estrela' : ': errado não dá nada'));
+        assert.match(o.texto, certo ? /\+1/ : /Quase[\s\S]*Certo:/, tipo);
+        assert.strictEqual(o.editaveis, 0, tipo + ': respondida, as caixas ficam só de leitura');
+        await c.avancar(700);
+        await c.js("document.querySelector('.tela-bosque-pergunta .bosque-botao').click(); 1");
+        await c.avancar(300);
+        assert.strictEqual((await estado()).fim, certo ? 'certo' : 'errado', tipo);
+        await c.js('Reino.UI.fecharTodas(); 1');
+      }
+    }
+    await c.js('Reino.Desafios.render = __render; 1');
+
+    // digitar de verdade: o foco pelo teclado vai para a 1ª caixa; digita as certas (Enter passa de caixa) e Conferir
+    const id = casos.digitar;
+    await c.page.keyboard.press('Tab');   // a última coisa usada é o teclado
+    await c.js(`(() => { const B = Reino.Bosque, q = B.perguntas().find((x) => x.desafio.id === '${id}'); B.pergunta = () => q;
+      window.__fim = null; Reino.UI.perguntaFantasma({ id: 'fx' }).then((v) => { __fim = v; }); return 1; })()`);
+    await c.avancar(300);
+    assert.strictEqual(await c.js("document.activeElement && document.activeElement.matches('.tela-bosque-pergunta .digitar input')"), true, 'o foco na 1ª caixa');
+    const certas = await c.js(`Reino.Bosque.perguntas().find((x) => x.desafio.id === '${id}').desafio.frases.map((f) => f.certas[0])`);
+    const antes = await estado();
+    for (const [i, t] of certas.entries()) {
+      await c.page.keyboard.type(t);
+      if (i < certas.length - 1) await c.page.keyboard.press('Enter');
+    }
+    await c.avancar(100);
+    await c.js("document.querySelector('.tela-bosque-pergunta .bosque-botao').click(); 1");
+    await c.avancar(100);
+    const o = await estado();
+    assert.deepStrictEqual([o.estrelas - antes.estrelas, o.acertos - antes.acertos], [1, 1], 'digitado certo: +1 estrela');
     assert.deepStrictEqual(c.erros, []);
   } finally { await c.fechar(); }
 });

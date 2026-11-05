@@ -16,17 +16,18 @@ const CASA = {
 };
 const MOVEIS = ['pufe', 'vaso', 'piano', 'globo', 'urso', 'fonte'].map((id) => ({ id, nome: id, objeto: 't-cadeira', comodo: 'estar', direcoes: 1 }));
 const d = (id, tipo, extra) => Object.assign({ id, tipo }, extra || {});
-// 4º bimestre: q4a (3 perguntas que valem) e q4b (6); arquivada e 3º bimestre não entram
+// 4º bimestre: q4a (5 perguntas que valem: todo tipo, menos a memória, o tipo que não existe e a pessoal) e q4b (6);
+// arquivada e 3º bimestre não entram
 const MATERIAS = [
   { id: 'q4a', bimestre: 4, salas: [
     { id: 'a1', nome: 'Sala A1', desafios: [d('a1-1', 'escolha'), d('a1-2', 'vf'), d('a1-3', 'livre'), d('a1-4', 'escolha', { livre: true })] },
-    { id: 'a2', nome: 'Sala A2', desafios: [d('a2-1', 'varias'), d('a2-2', 'ordenar')] },
+    { id: 'a2', nome: 'Sala A2', desafios: [d('a2-1', 'varias'), d('a2-2', 'ordenar'), d('a2-3', 'memoria'), d('a2-4', 'digitar')] },
   ] },
   { id: 'q4b', bimestre: 4, salas: [{ id: 'b1', nome: 'Sala B1', desafios: [1, 2, 3, 4, 5, 6].map((n) => d('b1-' + n, 'escolha')) }] },
   { id: 'q4x', bimestre: 4, arquivada: true, salas: [{ id: 'x1', nome: 'X', desafios: [d('x1-1', 'escolha')] }] },
   { id: 'q3', bimestre: 3, salas: [{ id: 'c1', nome: 'Sala C1', desafios: [d('c1-1', 'escolha'), d('c1-2', 'vf')] }] },
 ];
-const VALEM = ['a1-1', 'a1-2', 'a2-1', 'b1-1', 'b1-2', 'b1-3', 'b1-4', 'b1-5', 'b1-6'];
+const VALEM = ['a1-1', 'a1-2', 'a2-1', 'a2-2', 'a2-4', 'b1-1', 'b1-2', 'b1-3', 'b1-4', 'b1-5', 'b1-6'];
 
 function jogo(opcoes = {}) {
   const orig = Jogo.scripts;
@@ -198,9 +199,10 @@ test('bosque: aparelho de versão antiga (sem os campos) não apaga nada', () =>
   });
 });
 
-test('bosque: pergunta só do bimestre atual (não arquivada), sala feita ou não, só os tipos do config, sem livre', () => {
+test('bosque: pergunta só do bimestre atual (não arquivada), sala feita ou não, todo tipo menos os de fora do config, sem livre', () => {
   const j = jogo(), B = j.B, R = j.R;
   assert.strictEqual(R.Bimestres.atual, 4);
+  assert.deepStrictEqual([...R.config.fantasmas.perguntaForaTipos], ['memoria']);
   igual(B.perguntas().map((p) => p.desafio.id), VALEM);
   j.P.estado().salas.a1 = { vezes: 1, melhor: 6, feita: 1 };
   igual(B.perguntas().map((p) => p.desafio.id), VALEM, 'sala feita não muda nada');
@@ -224,11 +226,11 @@ test('bosque: o sorteio é uniforme por pergunta (a matéria com mais perguntas 
   const j = jogo(), B = j.B, n = 18000, conta = {};
   for (let i = 0; i < n; i++) { const id = B.pergunta().desafio.id; conta[id] = (conta[id] || 0) + 1; }
   igual(Object.keys(conta).sort(), VALEM.slice().sort(), 'todas saem, nenhuma de fora');
-  const esperado = n / VALEM.length;   // 2000 cada
+  const esperado = n / VALEM.length;   // ~1636 cada
   VALEM.forEach((id) => assert.ok(Math.abs(conta[id] - esperado) < esperado * 0.15, id + ': ' + conta[id] + ' (esperado ~' + esperado + ')'));
-  // q4b tem 6 das 9: ~2/3 (sortear a matéria primeiro daria ~1/2)
+  // q4b tem 6 das 11: ~6/11 (sortear a matéria primeiro daria ~1/2)
   const q4b = VALEM.filter((id) => id.startsWith('b1')).reduce((s, id) => s + conta[id], 0) / n;
-  assert.ok(Math.abs(q4b - 2 / 3) < 0.03, 'fração da q4b: ' + q4b);
+  assert.ok(Math.abs(q4b - 6 / 11) < 0.03, 'fração da q4b: ' + q4b);
 });
 
 test('bosque: móvel da casa por nível: sem casa nada; com casa, as salas e depois bosque:2..atual', () => {
@@ -260,19 +262,48 @@ test('bosque: o móvel do nível só entre os que ela ainda não tem (sem repeti
   j.R.Casa.abrirBau();
   assert.strictEqual(j.R.config.casa.moveisOpcoes, 5);
   assert.strictEqual(CM.opcoes('bosque:2').length, 5, 'todos novos: as 5 de sempre');
-  // ela tem 4 dos 6 (de outras chaves): o nível mostra só os 2 que sobraram; a sala continua completando com repetidos
+  // ela tem 4 dos 6 (de outras chaves) e a sala a1 pendente: faltam 2, a sala leva 1, o nível 2 fica com o outro
   ['pufe', 'vaso', 'piano', 'globo'].forEach((m, i) => { cm()['zz' + i] = { movel: m, em: 1 }; });
-  igual(CM.opcoes('bosque:3').slice().sort(), ['fonte', 'urso'], 'só os que ela não tem, sem completar');
+  igual(CM.pendentes(), ['a1', 'bosque:2'], 'só o que pode virar móvel novo');
+  igual(CM.opcoes('bosque:2').slice().sort(), ['fonte', 'urso'], 'só os que ela não tem, sem completar');
   assert.strictEqual(CM.opcoes('a1').length, 5, 'sala: completa com repetidos, como sempre');
-  assert.ok(CM.opcoes('a1').some((m) => CM.qtd(m) > 0), 'sala: com repetido ("Mais um!")');
-  assert.strictEqual(CM.escolher('bosque:3', 'pufe'), false, 'repetido não vale no nível');
+  assert.strictEqual(CM.escolher('bosque:3', 'urso'), false, 'nível fora da fila');
+  assert.strictEqual(CM.escolher('bosque:2', 'pufe'), false, 'repetido não vale no nível');
+  // na sala ela escolhe um repetido: os 2 novos voltam para os níveis
+  assert.ok(CM.escolher('a1', CM.opcoes('a1').find((m) => CM.qtd(m) > 0)));
+  igual(CM.pendentes(), ['bosque:2', 'bosque:3']);
   assert.ok(CM.escolher('bosque:3', 'urso'));
+  igual(CM.pendentes(), ['bosque:2'], 'o nível 4 não entra: falta só 1 móvel');
   igual(CM.opcoes('bosque:2'), ['fonte']);
-  igual(CM.pendentes(), ['a1', 'bosque:2', 'bosque:4']);
-  // com todos os móveis: nenhum nível pendente (a sala sim, com repetido)
+  // com todos os móveis: nenhum nível pendente
   assert.ok(CM.escolher('bosque:2', 'fonte'));
-  igual(CM.pendentes(), ['a1'], 'nível 4 fica sem móvel');
+  igual(CM.pendentes(), [], 'nível 4 fica sem móvel');
   assert.strictEqual(CM.titulo('bosque:4'), '');
   assert.strictEqual(CM.escolher('bosque:4', CM.opcoes('bosque:4')[0]), false);
-  assert.strictEqual(CM.opcoes('a1').length, 5, 'a sala ainda dá móvel (Mais um!)');
+  j.P.estado().salas.b1 = { vezes: 1, melhor: 6, feita: 1 };
+  igual(CM.pendentes(), ['b1'], 'a sala ainda dá móvel (Mais um!)');
+  assert.strictEqual(CM.opcoes('b1').length, 5);
+});
+
+test('bosque: a fila de móveis do nível tem no máximo os móveis que faltam, menos as salas pendentes (níveis mais baixos primeiro)', () => {
+  const j = jogo({ agora: 1790000000000 }), CM = j.CM, cm = () => j.P.estado().casaMoveis;
+  comAcertos(j, 395);   // nível 40
+  j.R.Casa.abrirBau();
+  igual(CM.pendentes(), ['bosque:2', 'bosque:3', 'bosque:4', 'bosque:5', 'bosque:6', 'bosque:7'], 'nenhum móvel: 6 níveis, não 39');
+  // 4 dos 6 já ganhos (o do nível 2 é um deles): faltam 2, nos níveis mais baixos ainda sem móvel
+  ['pufe', 'vaso', 'piano'].forEach((m, i) => { cm()['zz' + i] = { movel: m, em: 1 }; });
+  cm()['bosque:2'] = { movel: 'globo', em: 1 };
+  igual(CM.pendentes(), ['bosque:3', 'bosque:4'], '"1 de 2", não "1 de 39"');
+  assert.strictEqual(CM.titulo('bosque:3'), 'Presente do nível 3');
+  assert.strictEqual(CM.titulo('bosque:5'), '', 'fora da fila: de ninguém');
+  // salas pendentes descontam (a sala oferece os novos primeiro)
+  j.P.estado().salas.a1 = { vezes: 1, melhor: 6, feita: 1 };
+  igual(CM.pendentes(), ['a1', 'bosque:3']);
+  j.P.estado().salas.b1 = { vezes: 1, melhor: 6, feita: 1 };
+  igual(CM.pendentes(), ['a1', 'b1'], 'as salas levam os 2 que faltam');
+  j.P.estado().salas.a2 = { vezes: 1, melhor: 6, feita: 1 };
+  igual(CM.pendentes(), ['a1', 'a2', 'b1'], 'mais salas que móveis novos: nenhum nível');
+  igual(CM.salasPendentes(), ['a1', 'a2', 'b1']);
+  assert.strictEqual(CM.escolhida('bosque:2'), true);
+  assert.strictEqual(CM.escolhida('bosque:3'), false);
 });

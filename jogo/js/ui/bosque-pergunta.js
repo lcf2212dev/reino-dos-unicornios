@@ -4,7 +4,10 @@
    Reino.Desafios.render como o desafio do ET (ui/et-desafio.js): o Claude fala `vencido`, a narradora lê a pergunta,
    Conferir → certo: Bosque.acertou (estrela e XP), fala `acerto`, a estrela voa até o HUD; errado: Bosque.errou, falas
    `erro` e a resposta certa à vista. Fechar (✕, Esc, fora) antes de responder conta como erro. Uma tentativa, SEM
-   limite de tempo. No fim, sempre BosqueCombate.devolver(id); se subiu de nível, UI.subirNivelBosque(n) (com as falas
+   limite de tempo. Todo tipo da sala (digitar, ligar, completar, tabela, desenho…), no modo 'prova': uma tentativa
+   só, sem o texto ou o desenho guardado da sala já preenchido (Reino.Producoes); conferir é só D.pontuar === 1 (o
+   ctrl.conferir da sala grava a produção e ensina a refazer). Errou: o tipo com ctrl.revelar mostra a certa no
+   próprio controle; os outros ficam como ela deixou (sem o verde do marcarCerto) e a certa vem por escrito. No fim, sempre BosqueCombate.devolver(id); se subiu de nível, UI.subirNivelBosque(n) (com as falas
    `nivel`). UI.perguntaFantasma(f) → Promise<'certo'|'errado'|'depois'>. Estilos: css/ui-bosque.css.
    Contexto: a pergunta sai da sala, sem o resumo que vem antes dela. O texto de apoio (d.apoio) e a figura (d.figura)
    já vêm no card do Desafios.render; o texto-base, a tabela e as figuras do enunciado ficam na carta do livro
@@ -56,8 +59,9 @@
       function mostrar(ler) {
         var ctx = contexto();
         if (ctx) area.appendChild(ctx);
-        ctrl = D.render(q.desafio, { modo: 'surpresa', onMudar: function () { btn.disabled = fase !== 'pergunta' || !ctrl.pronto(); } });
+        ctrl = D.render(q.desafio, { modo: 'prova', onMudar: function () { btn.disabled = fase !== 'pergunta' || !ctrl.pronto(); } });
         area.appendChild(ctrl.card);
+        btn.disabled = !ctrl.pronto();
         var c = ctrl, d = q.desafio;
         // o pacote de voz da sala antes de ler (como o ET e a surpresa); no máximo 4 s de espera
         var voz = Reino.Voz && Reino.Voz.carregarSala
@@ -65,10 +69,8 @@
         Promise.all([ler, voz]).then(function () {
           if (c === ctrl && fase === 'pergunta' && pn.tela.isConnected) Reino.Som.falar(Reino.Falas.segmentosDesafio(d, c.ordem), { voz: 'narradora' });
         });
-        setTimeout(function () {
-          var p = ctrl.card.querySelector('.opcao');
-          if (p && fase === 'pergunta' && UI.porTeclado()) p.focus({ preventScroll: true });
-        }, 60);
+        // teclado: o foco no 1º controle da resposta (botão, caixa de texto, prancheta)
+        setTimeout(function () { if (fase === 'pergunta' && pn.tela.isConnected) UI.focarTroca(ctrl.el, null, 0); }, 60);
       }
 
       function conferir() {
@@ -76,7 +78,7 @@
         fase = 'resposta';
         ctrl.travado = true;
         var ok = D.pontuar(q.desafio, ctrl.valor()) === 1;
-        Array.prototype.forEach.call(ctrl.card.querySelectorAll('button.opcao'), function (b) { b.setAttribute('aria-disabled', 'true'); });
+        travar();
         retorno.className = 'bosque-retorno ' + (ok ? 'retorno-certo' : 'retorno-quase');
         Reino.Som.calar();
         if (ok) {
@@ -96,7 +98,7 @@
         } else {
           B.errou(materiaId);
           resultado = 'errado';
-          if (ctrl.revelar) ctrl.revelar(); else ctrl.marcarCerto();
+          if (ctrl.revelar) ctrl.revelar();
           Reino.Som.tocar('erro');
           retorno.appendChild(el('h3', '💭 Quase!'));
           retorno.appendChild(el('p.surpresa-certa', D.linhaCerta(q.desafio)));
@@ -109,6 +111,17 @@
         btn.disabled = true;
         setTimeout(function () { btn.disabled = false; if (pn.tela.isConnected && UI.porTeclado()) btn.focus(); }, TRAVA_MS);
         setTimeout(function () { if (retorno.scrollIntoView) retorno.scrollIntoView({ block: 'nearest', behavior: reduzMovimento() ? 'auto' : 'smooth' }); }, 60);
+      }
+
+      // respondida: nada mais muda (os tipos de toque olham ctrl.travado; as caixas de texto ficam só de leitura)
+      function travar() {
+        var c = ctrl.el;
+        Array.prototype.forEach.call(c.querySelectorAll('button.opcao'), function (b) { b.setAttribute('aria-disabled', 'true'); });
+        Array.prototype.forEach.call(c.querySelectorAll('input, textarea'), function (x) { x.readOnly = true; });
+        Array.prototype.forEach.call(c.querySelectorAll('.acentos button'), function (b) { b.disabled = true; });
+        // o teclado da tela fecha, para a resposta aparecer (pelo teclado físico, o foco vai para o Continuar)
+        var a = document.activeElement;
+        if (a && c.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
       }
 
       // fechou (Continuar, ✕, Esc, fora): sem resposta conta como erro; devolve o fantasma; se subiu, o ponto

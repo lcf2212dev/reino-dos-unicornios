@@ -7,8 +7,9 @@
    Derivados (nunca no save): nível = min(nivelMax, 1 + floor(acertos / acertosPorNivel)); pontos = as escolhas
    válidas de nível <= o atual; pendentes = níveis 2..atual sem escolha; dano, vida máxima e fator de velocidade.
    Pergunta: sorteio uniforme entre TODAS as perguntas do bimestre em curso (sala feita ou não), sem fila.
-   Móvel por nível: fonte 'bosque' do Reino.CasaMoveis, chaves 'bosque:<n>' dos níveis 2..atual (casa.md §12), só
-   com móveis que ela ainda não tem; com todos, nenhum nível fica pendente.
+   Móvel por nível: fonte 'bosque' do Reino.CasaMoveis, chaves 'bosque:<n>' dos níveis 2..atual ainda sem móvel
+   (casa.md §12), só com móveis que ela ainda não tem: no máximo tantas chaves (as dos níveis mais baixos) quantos
+   móveis lhe faltam, menos as salas pendentes; com todos, nenhum nível fica pendente.
    As falas do Claude no Bosque: sistemas/bosque-falas.js (Reino.BosqueFalas).
    node: true: nada de DOM, Progresso nem Cena no carregamento (só dentro das funções). */
 (function () {
@@ -104,15 +105,15 @@
   }
 
   /* ================= PERGUNTA ================= */
-  // todas as perguntas do bimestre em curso: matérias dele e não arquivadas, sala feita ou não, só os tipos com
-  // resposta conferível (config.fantasmas.perguntaTipos; nada de `livre`)
+  // todas as perguntas do bimestre em curso: matérias dele e não arquivadas, sala feita ou não, de todo tipo com
+  // resposta conferível (menos config.fantasmas.perguntaForaTipos e a pergunta pessoal, `livre`)
   function perguntas() {
-    var tipos = cfg().perguntaTipos, bim = R.Bimestres && R.Bimestres.atual, lista = [];
+    var fora = cfg().perguntaForaTipos, bim = R.Bimestres && R.Bimestres.atual, lista = [];
     (R.materias || []).forEach(function (m) {
       if (m.arquivada || bim === undefined || m.bimestre !== bim) return;
       (m.salas || []).forEach(function (s) {
         (s.desafios || []).forEach(function (d) {
-          if (tipos.indexOf(d.tipo) >= 0 && !d.livre) lista.push({ materia: m, sala: s, desafio: d });
+          if (R.tiposDesafio[d.tipo] && fora.indexOf(d.tipo) < 0 && !d.livre) lista.push({ materia: m, sala: s, desafio: d });
         });
       });
     });
@@ -154,20 +155,19 @@
     window.Jogador.registrarFatorVelocidade(function () { return noBosque() ? fatorVelocidade() : 1; });
   }
   // um móvel da casa por nível (do 2 ao atual), só entre os que ela ainda não tem (pedido do Leandro, 05/11): sem
-  // repetido nem "Mais um!"; com todos já ganhos, nenhum nível fica pendente (fica sem móvel)
-  function temTodos() {
-    var CM = R.CasaMoveis;
-    return (R.moveisCasa || []).every(function (m) { return CM.qtd(m.id) > 0; });
+  // repetido nem "Mais um!"; com todos já ganhos, nenhum nível fica pendente (fica sem móvel). A fila só tem o que
+  // pode virar móvel novo: tantas chaves (dos níveis mais baixos) quantos móveis faltam, menos as salas pendentes
+  // (a sala oferece os novos primeiro; se ela escolher um repetido lá, a chave do nível volta para a fila)
+  function chavesMovel() {
+    var CM = R.CasaMoveis, l = [];
+    var faltam = (R.moveisCasa || []).filter(function (m) { return !CM.qtd(m.id); }).length - CM.salasPendentes().length;
+    for (var n = 2; n <= nivel() && l.length < faltam; n++) if (!CM.escolhida(chaveMovel(n))) l.push(chaveMovel(n));
+    return l;
   }
   if (R.CasaMoveis && R.CasaMoveis.registrarFonte) R.CasaMoveis.registrarFonte({
     id: 'bosque',
     soNovos: true,
-    chaves: function () {
-      var l = [];
-      if (temTodos()) return l;
-      for (var n = 2; n <= nivel(); n++) l.push(chaveMovel(n));
-      return l;
-    },
+    chaves: chavesMovel,
     titulo: function (chave) { return 'Presente do nível ' + String(chave).slice(7); },
   });
 

@@ -57,8 +57,11 @@ cada, zonas, zona segura, visão, coleira, raio do toque e os tempos (`recuoMs`,
   válidas com nível ≤ o atual; pendentes = níveis 2..atual sem escolha.
 - Móvel por nível: no `casaMoveis`, chave `bosque:<n>` (`casa.md` §12), da fonte `'bosque'` que `sistemas/bosque.js`
   registra em `CasaMoveis.registrarFonte` (`chaves`, `titulo`, `soNovos: true`). As opções da chave são só os móveis
-  avulsos que ela ainda não tem (`casa-moveis.js:opcoes`: sem repetido nem "Mais um!"). Se já tem todos, `chaves()`
-  vem vazia e o nível fica sem móvel (nada pendente). Sem casa, fica pendente e aparece quando ela ganhar a casa.
+  avulsos que ela ainda não tem (`casa-moveis.js:opcoes`: sem repetido nem "Mais um!"). `chaves()` só tem o que pode
+  virar móvel novo: as dos níveis 2..atual ainda sem móvel, das mais baixas, no máximo tantas quantos móveis lhe
+  faltam menos as salas pendentes (`CasaMoveis.salasPendentes()`: a sala oferece os novos primeiro; se ela escolher um
+  repetido lá, a chave do nível volta). Com todos, vem vazia e o nível fica sem móvel (nada pendente). Sem casa, fica
+  pendente e aparece quando ela ganhar a casa.
 
 ## 5. API
 ```
@@ -80,9 +83,15 @@ I.FUNDOS.bosque = { cor, desenhar(ctx, w, h), saida(ctx, px, py) }   // saida = 
 ```
 - Pergunta (pedido do Leandro, 05/11): sorteio UNIFORME entre todas as perguntas do bimestre em curso
   (`Reino.Bimestres.atual`: só as matérias desse bimestre e não arquivadas), valendo sala feita ou não. Cada pergunta
-  tem a mesma chance: não se sorteia a matéria e depois a sala. Só tipos com resposta conferível
-  (`config.fantasmas.perguntaTipos`: `escolha`, `vf`, `varias`; nunca `livre`). Sem fila e sem evitar repetição.
+  tem a mesma chance: não se sorteia a matéria e depois a sala. Todo tipo da sala, menos
+  `config.fantasmas.perguntaForaTipos` (cada um com o motivo no config: só os sem resposta certa, como `memoria`) e a
+  pergunta pessoal (`livre: true`). Sem fila e sem evitar repetição.
   Sorteio pela chave (`U.sortear(lista, 'bosque:pergunta')`), para o modo congelado. `Bosque.perguntas()` é a lista.
+- A tela é a do `Desafios.render` no modo `'prova'` (uma tentativa, sem o texto ou desenho guardado da sala) e confere
+  com `D.pontuar(d, ctrl.valor()) === 1`; nada do `ctrl.conferir` da sala (que grava a produção). Respondida: o
+  controle trava (`ctrl.travado`, caixas só de leitura). Errou: `ctrl.revelar` quando o tipo tem; os outros ficam como
+  ela deixou e a certa vem por escrito (`D.linhaCerta`). Painel de 600 px para escolha, V ou F e várias; 900 px para os
+  outros tipos (`css/ui-bosque.css`).
 - A pergunta mostra a página do livro da sala (`d.livro`) aberta acima do enunciado, "Leia antes"
   (`ui/bosque-pergunta.js:contexto`, `UI.desenharCarta`); o texto de apoio e a figura vêm no card do `Desafios.render`.
 - Acerto: `P.ganharEstrelas(estrelasPorAcerto)`, `P.salvar()`, `Aura.contar([true], materia)`. Erro: só

@@ -178,9 +178,11 @@ Reino.config = {
     acertosPorNivel: 10,         // acertos para subir 1 nível (nível = 1 + acertos / acertosPorNivel)
     nivelMax: 1000,              // o nível não passa daqui (os acertos continuam contando)
     estrelasPorAcerto: 1,        // estrelas por pergunta certa (se mudar, regrave as vozes: o Claude fala da estrela)
-    // pergunta do fantasma: sorteio uniforme entre todas as perguntas do bimestre em curso (sala feita ou não) só
-    // destes tipos (com resposta conferível; 'livre' não entra)
-    perguntaTipos: ['escolha', 'vf', 'varias'],
+    // pergunta do fantasma: sorteio uniforme entre todas as perguntas do bimestre em curso (sala feita ou não), de
+    // todo tipo da sala menos estes. Também fica de fora a pergunta pessoal (`livre: true`): não tem resposta certa
+    perguntaForaTipos: [
+      'memoria',                 // jogo da memória: sem resposta certa (termina sozinho ao achar os pares; vale 0)
+    ],
     jogador: {
       vidaBase: 10,              // vida máxima sem pontos em Vida
       vidaPorPonto: 2,           // vida máxima a mais por ponto em Vida

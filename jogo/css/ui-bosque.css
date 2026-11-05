@@ -84,6 +84,9 @@
 
 /* ---------- pergunta do fantasma ---------- */
 .tela-bosque-pergunta .painel { max-width: 600px; }
+/* os tipos grandes da sala (ligar, tabela, desenho, marcar, a digitação com a fileira de 12 acentos…): painel mais largo,
+   para nada sair de lado; escolha, V ou F e várias ficam no de 600 */
+.tela-bosque-pergunta .painel:has(.desafio:not(.desafio-escolha, .desafio-vf, .desafio-varias)) { max-width: 900px; }
 .bosque-cabeca { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .bosque-cabeca canvas { flex: none; }
 .bosque-fala {
