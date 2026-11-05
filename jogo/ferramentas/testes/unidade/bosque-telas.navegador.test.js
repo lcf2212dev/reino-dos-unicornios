@@ -280,7 +280,7 @@ test('bosque: a pergunta de todo tipo da sala (certo: +1 estrela; errado: nada e
       Reino.Bosque.perguntas().forEach((q) => { if (!vistos[q.desafio.tipo]) vistos[q.desafio.tipo] = q.desafio.id; });
       return vistos; })()`);
     const fora = await c.js('Reino.config.fantasmas.perguntaForaTipos');
-    ['digitar', 'ligar', 'completar', 'tabela', 'marcar', 'desenho', 'escrever', 'separar', 'vfLista', 'escolha', 'varias']
+    ['digitar', 'ligar', 'completar', 'tabela', 'marcar', 'escrever', 'separar', 'vfLista', 'escolha', 'varias']
       .forEach((t) => assert.ok(casos[t], 'o tipo ' + t + ' entra no sorteio'));
     fora.forEach((t) => assert.ok(!casos[t], t + ' fica de fora'));
     const estado = () => c.js(`({ estrelas: Reino.Progresso.estrelas(), acertos: Reino.Bosque.acertos(),

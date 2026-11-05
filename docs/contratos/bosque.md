@@ -84,7 +84,7 @@ I.FUNDOS.bosque = { cor, desenhar(ctx, w, h), saida(ctx, px, py) }   // saida = 
 - Pergunta (pedido do Leandro, 05/11): sorteio UNIFORME entre todas as perguntas do bimestre em curso
   (`Reino.Bimestres.atual`: só as matérias desse bimestre e não arquivadas), valendo sala feita ou não. Cada pergunta
   tem a mesma chance: não se sorteia a matéria e depois a sala. Todo tipo da sala, menos
-  `config.fantasmas.perguntaForaTipos` (cada um com o motivo no config: só os sem resposta certa, como `memoria`) e a
+  `config.fantasmas.perguntaForaTipos` (cada um com o motivo no config: só os sem resposta certa ou que enganam na tentativa única), o `escrever` sem `chaves` e a
   pergunta pessoal (`livre: true`). Sem fila e sem evitar repetição.
   Sorteio pela chave (`U.sortear(lista, 'bosque:pergunta')`), para o modo congelado. `Bosque.perguntas()` é a lista.
 - A tela é a do `Desafios.render` no modo `'prova'` (uma tentativa, sem o texto ou desenho guardado da sala) e confere

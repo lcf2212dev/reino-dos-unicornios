@@ -179,9 +179,12 @@ Reino.config = {
     nivelMax: 1000,              // o nível não passa daqui (os acertos continuam contando)
     estrelasPorAcerto: 1,        // estrelas por pergunta certa (se mudar, regrave as vozes: o Claude fala da estrela)
     // pergunta do fantasma: sorteio uniforme entre todas as perguntas do bimestre em curso (sala feita ou não), de
-    // todo tipo da sala menos estes. Também fica de fora a pergunta pessoal (`livre: true`): não tem resposta certa
+    // todo tipo da sala menos estes. Também ficam de fora a pergunta pessoal (`livre: true`) e o `escrever` sem
+    // `chaves` (aceita qualquer texto): a estrela só vem de resposta certa
     perguntaForaTipos: [
       'memoria',                 // jogo da memória: sem resposta certa (termina sozinho ao achar os pares; vale 0)
+      'desenho',                 // desenho livre: qualquer desenho vale, não há resposta certa
+      'cacaPalavras',            // na tentativa única libera "Conferir" com uma palavra achada e dá errado
     ],
     jogador: {
       vidaBase: 10,              // vida máxima sem pontos em Vida
@@ -200,8 +203,8 @@ Reino.config = {
     // cada tipo de fantasma: vida (golpes de dano 1), forca (vida que tira por toque), velocidade (px/s)
     tipos: {
       facil: { vida: 2, forca: 1, velocidade: 16 },    // lilás
-      medio: { vida: 4, forca: 2, velocidade: 24 },    // azul-turquesa
-      dificil: { vida: 5, forca: 2, velocidade: 28 },  // rosa-vinho com coroa (nível 1, 1 golpe a cada 700 ms: vence com folga)
+      medio: { vida: 4, forca: 1, velocidade: 24 },    // azul-turquesa (mais vida e mais rápido que o fácil)
+      dificil: { vida: 5, forca: 2, velocidade: 28 },  // rosa-vinho com coroa: o único que bate mais forte (nível 1, 1 golpe a cada 700 ms: vence com folga)
     },
     quantos: { facil: 5, medio: 4, dificil: 3 },        // fantasmas de cada tipo no Bosque ao mesmo tempo
     zonas: { facil: [27, 38], medio: [15, 26], dificil: [3, 14] },   // fileiras (tiles) onde cada tipo nasce e vagueia

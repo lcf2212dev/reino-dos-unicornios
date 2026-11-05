@@ -125,9 +125,9 @@
   J.registrarFatorVelocidade = function (fn) { if (typeof fn === 'function') fatoresExtras.push(fn); };
   function fatorExtras() {
     var f = 1;
-    fatoresExtras.forEach(function (fn) {
-      try { var v = fn(); if (typeof v === 'number' && v > 0) f *= v; } catch (e) { /* fator com defeito não trava o passo */ }
-    });
+    for (var i = 0; i < fatoresExtras.length; i++) {
+      try { var v = fatoresExtras[i](); if (typeof v === 'number' && v > 0) f *= v; } catch (e) { /* fator com defeito não trava o passo */ }
+    }
     return f;
   }
   // px/s: montada 82, a pé 58; × fator do nado na água; × fome/sede (Cuidados.fatorVelocidade); × fatores registrados

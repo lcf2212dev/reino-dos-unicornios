@@ -202,7 +202,7 @@ test('bosque: aparelho de versão antiga (sem os campos) não apaga nada', () =>
 test('bosque: pergunta só do bimestre atual (não arquivada), sala feita ou não, todo tipo menos os de fora do config, sem livre', () => {
   const j = jogo(), B = j.B, R = j.R;
   assert.strictEqual(R.Bimestres.atual, 4);
-  assert.deepStrictEqual([...R.config.fantasmas.perguntaForaTipos], ['memoria']);
+  assert.deepStrictEqual([...R.config.fantasmas.perguntaForaTipos], ['memoria', 'desenho', 'cacaPalavras']);
   igual(B.perguntas().map((p) => p.desafio.id), VALEM);
   j.P.estado().salas.a1 = { vezes: 1, melhor: 6, feita: 1 };
   igual(B.perguntas().map((p) => p.desafio.id), VALEM, 'sala feita não muda nada');

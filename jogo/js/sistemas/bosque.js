@@ -106,14 +106,14 @@
 
   /* ================= PERGUNTA ================= */
   // todas as perguntas do bimestre em curso: matérias dele e não arquivadas, sala feita ou não, de todo tipo com
-  // resposta conferível (menos config.fantasmas.perguntaForaTipos e a pergunta pessoal, `livre`)
+  // resposta conferível (menos config.fantasmas.perguntaForaTipos, a pergunta pessoal, `livre`, e o `escrever` sem `chaves`)
   function perguntas() {
     var fora = cfg().perguntaForaTipos, bim = R.Bimestres && R.Bimestres.atual, lista = [];
     (R.materias || []).forEach(function (m) {
       if (m.arquivada || bim === undefined || m.bimestre !== bim) return;
       (m.salas || []).forEach(function (s) {
         (s.desafios || []).forEach(function (d) {
-          if (R.tiposDesafio[d.tipo] && fora.indexOf(d.tipo) < 0 && !d.livre) lista.push({ materia: m, sala: s, desafio: d });
+          if (R.tiposDesafio[d.tipo] && fora.indexOf(d.tipo) < 0 && !d.livre && !(d.tipo === 'escrever' && !(d.chaves && d.chaves.length))) lista.push({ materia: m, sala: s, desafio: d });
         });
       });
     });
