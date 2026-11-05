@@ -733,6 +733,10 @@
       { js: 'js/interiores/casa/fora.js', grupo: 'interiores', node: true },
       { js: 'js/interiores/casa/lugar.js', grupo: 'interiores', node: true },
       { js: 'js/interiores/bosque/icones.js', grupo: 'interiores', node: true }, // Bosque dos Fantasmas (bosque.md): ícones, o interior de céu aberto, o portal no mapa e o lugar (o último prédio)
+      { js: 'js/interiores/bosque/fundo.js', grupo: 'interiores', node: true },
+      { js: 'js/interiores/bosque/falas.js', grupo: 'interiores', node: true },
+      { js: 'js/interiores/bosque/objetos.js', grupo: 'interiores', node: true },
+      { js: 'js/interiores/bosque/objetos-2.js', grupo: 'interiores', node: true },
       { js: 'js/interiores/bosque/bosque.js', grupo: 'interiores', node: true },
       { js: 'js/interiores/bosque/fora.js', grupo: 'interiores', node: true },
       { js: 'js/interiores/bosque/lugar.js', grupo: 'interiores', node: true },
