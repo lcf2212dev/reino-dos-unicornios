@@ -1,5 +1,5 @@
-/* Bosque dos Fantasmas: o ícone pixel art do fantasminha (👻, no menu Lugares).
-   PROVISÓRIO da onda 0 (docs/contratos/bosque.md §8): a frente A refaz este arquivo (com 🗡 e 🌀). */
+/* Bosque dos Fantasmas: os ícones pixel art do fantasminha (👻, no menu Lugares), da espada (🗡, botão de ataque)
+   e do redemoinho do portal (🌀). */
 Reino.registrarIcones({
   '👻': { n: 'fantasma', p: { k: '#3a2446', w: '#f6eeff', s: '#c9b0f0', r: '#ff9ed2' }, d: [
     '................',
@@ -17,6 +17,42 @@ Reino.registrarIcones({
     '.kwwwwwwwwwwssk.',
     '.kwsk.kwsk.kwsk.',
     '..kk...kk...kk..',
+    '................',
+  ] },
+  '🗡': { n: 'espada', p: { k: '#3a2446', b: '#e8f0ff', s: '#a9b8e0', g: '#ffd34d', o: '#e0a820', r: '#ff5c8a' }, d: [
+    '..........kkkk..',
+    '.........kbbbsk.',
+    '........kbbbsk..',
+    '.......kbbbsk...',
+    '......kbbbsk....',
+    '.....kbbbsk.....',
+    '..k.kbbbsk......',
+    '..kkbbbsk.......',
+    '...kbbsk........',
+    '....kbsk........',
+    '...kgokk........',
+    '..kgokgk........',
+    '.krkkkkk........',
+    'krrk............',
+    '.kk.............',
+    '................',
+  ] },
+  '🌀': { n: 'redemoinho', p: { k: '#3a2446', v: '#b57cff', d: '#6a3fc0', r: '#ff9ed2', w: '#fff4fb' }, d: [
+    '................',
+    '.....kkkkkk.....',
+    '...kkvvvvvvkk...',
+    '..kvvddddddvvk..',
+    '.kvvddrrrrddvvk.',
+    '.kvddrrwwrrddvk.',
+    'kvvdrrwddwrrdvvk',
+    'kvdrrwdrrdwrdvvk',
+    'kvdrwdrwwrdwrdvk',
+    'kvdrwdrrrrdwrdvk',
+    '.kvdrwddddwrdvk.',
+    '.kvvdrrwwrrdvvk.',
+    '..kvvddrrddvvk..',
+    '...kkvvddvvkk...',
+    '.....kkkkkk.....',
     '................',
   ] },
 });
