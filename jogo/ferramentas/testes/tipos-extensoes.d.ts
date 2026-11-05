@@ -176,3 +176,10 @@ interface InteriorDef {
   decoravel?: boolean;
   objetosExtras?(P: any): ObjetoInterior[];
 }
+
+/* ---------- evento do Bosque dos Fantasmas (js/nucleo/eventos.js; bosque.md §5) ---------- */
+// junta-se ao EventosReino de tipos-jogo.d.ts (que está no limite de linhas)
+interface EventosReino {
+  /** carga: { tipo: 'vida'|'golpe'|'vencido'|'desmaio'|'acerto'|'ponto', ... } */
+  BOSQUE: 'bosque';
+}
