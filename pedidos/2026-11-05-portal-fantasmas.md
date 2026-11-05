@@ -71,4 +71,4 @@ espada no HUD.
   Os mais difíceis têm mais vida, batem mais e são mais rápidos; todos dão 1 estrela e 1 XP ao acertar.
 - Força = dano da espada; Vida = vida máxima; Velocidade = passo do jogador no Bosque.
 - Pergunta (pedido do Leandro): sorteio totalmente aleatório entre todas as perguntas do bimestre em curso, sala feita ou não; cada pergunta com a mesma chance.
-- Móvel por nível: reaproveita os móveis avulsos da casa (`Reino.CasaMoveis`), com chave por nível.
+- Móvel por nível (pedido do Leandro): escolhido entre os móveis avulsos que já existem e que ela ainda não tem (nada de móvel novo nem repetido). Se já tem todos, o nível fica sem móvel.
