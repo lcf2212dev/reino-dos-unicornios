@@ -866,7 +866,7 @@ Estado: ok (sem escrita da criança)
   - Itens: a) Algodão · b) Camomila · c) Madeira · d) Hortelã → Chá · Roupas · Óleos essenciais · Mesa
   - Formato original: ligar
   - Gabarito (resolvido): Algodão — **Roupas**; Camomila — **Chá**; Madeira — **Mesa**; Hortelã — **Óleos
-    essenciais** (hortelã também vira chá, mas o chá fica com a camomila, que só serve para ele).
+    essenciais** (hortelã também vira chá, mas as flores secas de camomila da foto são para o chá; então a hortelã fica com os óleos).
   - Interação proposta no jogo: ligar (com as figuras)
 
 ---
